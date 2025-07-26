@@ -5167,8 +5167,13 @@ skip_full_check:
 	if (log_level && log_len >= log_size - 1) {
 		BUG_ON(log_len >= log_size);
 		/* verifier log exceeded user supplied buffer */
-		ret = -ENOSPC;
-		/* fall through to return what was recorded */
+		/*
+		 * ANDROID: do not fail to load if the log buffer passed in
+		 * from userspace is too small; newer bpf loaders pass a
+		 * small fixed buffer and -ENOSPC here would reject valid
+		 * programs. Fall through and return what was recorded.
+		 */
+		/* ret = -ENOSPC; */
 	}
 
 	/* copy verifier log back to user space including trailing zero */
