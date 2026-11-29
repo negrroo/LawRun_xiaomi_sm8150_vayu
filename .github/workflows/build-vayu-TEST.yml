@@ -1,0 +1,62 @@
+name: TEST build vayu (sm8150) installer (upstream-4.14.336, NOT a release)
+on:
+  push:
+    branches: [upstream-4.14.336]
+  workflow_dispatch:
+env:
+  VER: '11.0-TEST'
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: KernelSU (drivers/kernelsu -> ../KernelSU/kernel)
+        run: |
+          rm -f KernelSU
+          git clone --depth 1 -b next https://github.com/negrroo/KernelSU-Next KernelSU
+          echo 'ccflags-y += -std=gnu99' >> KernelSU/kernel/Makefile
+          test -f drivers/kernelsu/Kconfig && echo symlink-ok
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-14 lld-14 llvm-14 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi bc bison flex libssl-dev libelf-dev zip python3 ccache jq
+      - name: Build
+        run: |
+          export ARCH=arm64 SUBARCH=arm64 KBUILD_BUILD_USER=negrroo KBUILD_BUILD_HOST=lawrun
+          M="make O=out ARCH=arm64 CC=clang-14 LD=ld.lld-14 AR=llvm-ar-14 NM=llvm-nm-14 OBJCOPY=llvm-objcopy-14 OBJDUMP=llvm-objdump-14 STRIP=llvm-strip-14 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          $M vayu_defconfig
+          scripts/config --file out/.config -d CC_WERROR
+          yes '' | $M oldconfig
+          $M -j$(nproc) KCFLAGS='-w -Wno-error' Image qcom/sm8150-v2.dtb 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+          ls -la out/arch/arm64/boot/ out/arch/arm64/boot/dts/qcom/sm8150-v2.dtb
+      - name: Package into his installer
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          d = json.load(urllib.request.urlopen("https://api.kde-look.org/ocs/v1/content/data/2046747?format=json"))["data"][0]
+          for i in range(1, 80):
+              if d.get("downloadname%d" % i) == "LawRun-8150-vayu-10.0.zip":
+                  open("template_url.txt", "w").write(d["downloadlink%d" % i]); break
+          PY
+          curl -sL -o template.zip "$(cat template_url.txt)"
+          mkdir pkg && cd pkg && unzip -q ../template.zip
+          cp ../out/arch/arm64/boot/Image LawRun-Kernel/kernel/Old/Image
+          cp ../out/arch/arm64/boot/dts/qcom/sm8150-v2.dtb LawRun-Kernel/kernel/Old/dtb.img
+          echo "v${VER} | TEST-Build upstream-4.14.336 | Universal | $(date +%Y-%m-%d)" > version
+          NAME=TEST-LawRun-8150-vayu-${VER}.zip
+          zip -qr9 ../$NAME . -x '.git*'
+          cd ..
+          unzip -Z1 template.zip | sort > a.txt; unzip -Z1 $NAME | sort > b.txt
+          echo "== file list diff template(<) vs new(>)"; diff a.txt b.txt && echo IDENTICAL_LAYOUT
+          ls -la $NAME
+          md5sum $NAME
+          mkdir outpkg && mv $NAME outpkg/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TEST-LawRun-8150-vayu-${{ env.VER }}
+          path: |
+            outpkg/*.zip
+            build.log
