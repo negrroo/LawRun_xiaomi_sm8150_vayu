@@ -2,7 +2,7 @@
 /*
  * 4.14.336 ships the zinc-derived blake2s library in lib/crypto, so the
  * generic implementation lives there now. This file only provides
- * blake2s_hmac (which the kernel library does not have) and the module
+ * blake2s_hmac (which the kernel library does not have and is not remapped by compat.h on 4.14) and the module
  * init hook wireguard's main.c expects; the kernel library runs its own
  * selftest at init.
  */
@@ -11,7 +11,7 @@
 #include <linux/string.h>
 #include <linux/init.h>
 
-void zinc_blake2s_hmac(u8 *out, const u8 *in, const u8 *key,
+void blake2s_hmac(u8 *out, const u8 *in, const u8 *key,
 		       const size_t outlen, const size_t inlen,
 		       const size_t keylen)
 {
