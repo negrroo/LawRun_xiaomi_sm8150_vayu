@@ -5009,7 +5009,12 @@ int kgsl_device_platform_probe(struct kgsl_device *device)
 		goto error_pwrctrl_close;
 	}
 
-	sched_set_fifo(device->events_worker->task);
+	{
+		/* 4.16's sched_set_fifo(): SCHED_FIFO at MAX_RT_PRIO / 2 */
+		struct sched_param sp = { .sched_priority = MAX_RT_PRIO / 2 };
+
+		sched_setscheduler(device->events_worker->task, SCHED_FIFO, &sp);
+	}
 
 	if (!devm_request_mem_region(device->dev, device->reg_phys,
 				device->reg_len, device->name)) {
