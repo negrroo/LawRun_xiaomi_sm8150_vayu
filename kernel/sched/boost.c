@@ -270,17 +270,23 @@ int sched_boost_handler(struct ctl_table *table, int write,
 {
 	int ret;
 	unsigned int *data = (unsigned int *)table->data;
+	unsigned int old_val;
 
 	mutex_lock(&boost_mutex);
 
+	old_val = *data;
 	ret = proc_dointvec_minmax(table, write, buffer, lenp, ppos);
 
 	if (ret || !write)
 		goto done;
 
+	/*
+	 * Only return error when switching from one boost type
+	 * to another.
+	 */
 	if (verify_boost_params(*data))
 		_sched_set_boost(*data);
-	else
+	else if (*data != old_val)
 		ret = -EINVAL;
 
 done:
