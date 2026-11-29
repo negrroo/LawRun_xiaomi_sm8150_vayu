@@ -905,6 +905,8 @@ static const struct memdev {
 	 [10] = { "hw_random", 0666, &sfops, 0 },
 	#endif
 	#endif
+	 [8] = { "random", 0666, &random_fops, FMODE_NOWAIT },
+	 [9] = { "urandom", 0666, &urandom_fops, FMODE_NOWAIT },
 #ifdef CONFIG_PRINTK
 	[11] = { "kmsg", 0644, &kmsg_fops, 0 },
 #endif
