@@ -31,7 +31,7 @@ jobs:
           scripts/config --file out/.config -d CC_WERROR
           scripts/config --file out/.config --set-str LOCALVERSION "~LawRun*cicheck*!!negrroo!!"
           scripts/config --file out/.config -d LOCALVERSION_AUTO
-          yes '' | "${build[@]}" oldconfig
+          "${build[@]}" olddefconfig
           "${build[@]}" -j$(nproc) KCFLAGS='-w -Wno-error' Image.gz dtbs 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
           ls -la out/arch/arm64/boot/
       - uses: actions/upload-artifact@v4
