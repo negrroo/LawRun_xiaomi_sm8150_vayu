@@ -1516,6 +1516,11 @@ extern int fixup_user_fault(struct task_struct *tsk, struct mm_struct *mm,
 			    unsigned long address, unsigned int fault_flags,
 			    bool *unlocked);
 
+/*
+ * struct task_struct carries in_user_fault only under CONFIG_MEMCG, and this
+ * device builds without memcg, so the helpers become no-ops there.
+ */
+#ifdef CONFIG_MEMCG
 static inline void task_enter_user_fault(void)
 {
 	WARN_ON(current->in_user_fault);
@@ -1532,6 +1537,11 @@ static inline bool task_in_user_fault(void)
 {
 	return current->in_user_fault;
 }
+#else
+static inline void task_enter_user_fault(void) { }
+static inline void task_exit_user_fault(void) { }
+static inline bool task_in_user_fault(void) { return false; }
+#endif
 #else
 static inline int handle_mm_fault(struct vm_area_struct *vma,
 		unsigned long address, unsigned int flags)
