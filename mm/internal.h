@@ -594,6 +594,8 @@ static inline bool is_migrate_highatomic_page(struct page *page)
 
 void setup_zone_pageset(struct zone *zone);
 
+extern atomic_long_t kswapd_waiters;
+
 #ifdef CONFIG_ANDROID_LOW_MEMORY_KILLER
 extern bool lmk_kill_possible(void);
 #else
